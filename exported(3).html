@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUPERART by LUXWORLD+</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M16 4L28 10V22L16 28L4 22V10L16 4Z' stroke='url(%23g)' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M16 8L24 12V20L16 24L8 20V12L16 8Z' fill='url(%23g)' fill-opacity='0.2'/%3E%3Cpath d='M11 20L16 10L21 20' stroke='url(%23g)' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M13.5 17H18.5' stroke='url(%23g)' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://js.puter.com/v2/"></script>
+    <style>
+        body {
+            touch-action: none;
+            overflow: hidden;
+            background-color: #f3f4f6;
+        }
+        /* Make canvas focusable for keyboard shortcuts */
+        #canvas:focus {
+            outline: none;
+        }
+        .canvas-container {
+            cursor: crosshair;
+        }
+        .tool-active {
+            outline: 2px solid #3b82f6;
+            background-color: #eff6ff;
+        }
+        .text-cursor { cursor: text; }
+        .select-cursor { cursor: cell; }
+        .move-cursor { cursor: move; }
+        .rotate-cursor { cursor: crosshair; }
+        .fill-cursor {
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z'/%3E%3Cpath d='m5 2 5 5'/%3E%3Cpath d='M2 13h15'/%3E%3Cpath d='M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z'/%3E%3C/svg%3E") 0 24, pointer;
+        }
+        #text-input-overlay {
+            position: absolute;
+            background: transparent;
+            border: 1px dashed #3b82f6;
+            outline: none;
+            padding: 0;
+            margin: 0;
+            z-index: 100;
+            font-family: sans-serif;
+            display: none;
+            line-height: 1;
+        }
+        
+        /* Extension Window Resizer */
+        .ext-window {
+            resize: both;
+            overflow: hidden;
+            min-width: 300px;
+            min-height: 250px;
+        }
+
+        /* Custom Logo Animation */
+        .logo-hover:hover .logo-bg {
+            fill-opacity: 0.3;
+            transform: scale(1.05);
+        }
+        .logo-bg {
+            transition: all 0.3s ease;
+            transform-origin: center;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen font-sans text-gray-800">
+
+    <!-- Dashboard View -->
+    <div id="dashboard-view" class="fixed inset-0 z-[3000] bg-gray-50 overflow-y-auto flex flex-col hidden">
+        <header class="bg-white shadow-sm px-4 py-3 flex items-center justify-between border-b shrink-0">
+            <div class="flex items-center space-x-3 text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent select-none">
+                <svg width="24" height="24" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0"><path d="M16 4L28 10V22L16 28L4 22V10L16 4Z" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round"/></svg>
+                SuperART <span class="text-gray-400 font-normal text-sm ml-1 text-black">by LUXWORLD+</span>
+            </div>
+        </header>
+        
+        <div class="w-full bg-gray-100 border-b border-gray-200 py-8 shrink-0">
+            <div class="max-w-6xl mx-auto px-6">
+                <h2 class="text-base font-medium text-gray-700 mb-4">Start a new artwork</h2>
+                <button id="btn-new-project" class="w-36 h-48 bg-white border border-gray-200 hover:border-blue-500 rounded flex flex-col items-center justify-center transition-all hover:shadow-md cursor-pointer group">
+                    <div class="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-2 group-hover:bg-blue-100 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700">Blank</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="max-w-6xl mx-auto px-6 py-8 w-full flex-1">
+            <h2 class="text-base font-medium text-gray-700 mb-4">Recent artworks</h2>
+            <div id="project-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5">
+                <!-- Project cards injected here -->
+            </div>
+        </div>
+    </div>
+
+    <header class="bg-white shadow-sm px-4 py-2 flex items-center justify-between z-10 border-b">
+        <div class="flex items-center space-x-3">
+            <div class="flex items-center space-x-2 logo-hover cursor-pointer p-1 rounded hover:bg-gray-50 transition-colors" onclick="goToDashboard()" title="Back to Dashboard">
+                <!-- New SuperART Logo -->
+                <svg width="36" height="36" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+                    <defs>
+                        <linearGradient id="logo-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#2563eb" />
+                            <stop offset="100%" stop-color="#4f46e5" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M16 4L28 10V22L16 28L4 22V10L16 4Z" stroke="url(#logo-grad)" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path class="logo-bg" d="M16 8L24 12V20L16 24L8 20V12L16 8Z" fill="url(#logo-grad)" fill-opacity="0.15"/>
+                    <path d="M11 20L16 10L21 20" stroke="url(#logo-grad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M13.5 17H18.5" stroke="url(#logo-grad)" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </div>
+            
+            <input type="text" id="project-title-input" value="Untitled Artwork" class="text-xl font-bold text-gray-800 bg-transparent border-none outline-none focus:ring-2 focus:ring-blue-100 rounded px-1 w-32 md:w-48 truncate hidden lg:block hover:bg-gray-50 transition-colors" title="Rename Artwork">
+            
+            <div class="flex items-center space-x-1 bg-gray-100 p-1 rounded-lg overflow-x-auto ml-2">
+                <button id="btn-draw" class="p-2 rounded-md tool-active transition-all" title="Brush">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 5 22 5-22"/><path d="M7 22 22 7"/></svg>
+                </button>
+                <button id="btn-select" class="p-2 rounded-md hover:bg-white transition-all" title="Rectangular Selection">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="5" y="5" rx="1" stroke-dasharray="4 2"/><path d="M3 3h2v2H3zM3 19h2v2H3zM19 3h2v2h-2zM19 19h2v2h-2z"/></svg>
+                </button>
+                <button id="btn-lasso" class="p-2 rounded-md hover:bg-white transition-all" title="Freeform Selection">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20c-5 0-5-14 0-14s5 14 0 14z" stroke-dasharray="3 2"/><path d="M12 4v2"/><path d="M17 12h2"/><path d="M12 18v2"/><path d="M5 12H3"/></svg>
+                </button>
+                <button id="btn-rect" class="p-2 rounded-md hover:bg-white transition-all" title="Rectangle">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg>
+                </button>
+                <button id="btn-circle" class="p-2 rounded-md hover:bg-white transition-all" title="Circle">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>
+                </button>
+                <button id="btn-fill" class="p-2 rounded-md hover:bg-white transition-all" title="Fill Tool">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 11-8-8-8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg>
+                </button>
+                <button id="btn-text" class="p-2 rounded-md hover:bg-white transition-all" title="Text Tool">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
+                </button>
+                <button id="btn-erase" class="p-2 rounded-md hover:bg-white transition-all" title="Eraser">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+                </button>
+            </div>
+
+            <div class="h-6 w-px bg-gray-300"></div>
+
+            <div class="flex items-center space-x-1">
+                <button id="btn-undo" class="p-2 rounded-md hover:bg-gray-100 transition-all text-gray-600 disabled:opacity-30" title="Undo (Ctrl+Z)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+                </button>
+                <button id="btn-redo" class="p-2 rounded-md hover:bg-gray-100 transition-all text-gray-600 disabled:opacity-30" title="Redo (Ctrl+Y)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-2">
+            <button id="btn-clear" class="px-2 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-md transition-all">Clear</button>
+            
+            <div class="h-6 w-px bg-gray-300 mx-1"></div>
+            
+            <!-- Extensions Button -->
+            <button onclick="openExtModal()" class="flex items-center space-x-1 px-3 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-md hover:bg-indigo-100 transition-all text-xs" title="Extensions Library">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                <span class="hidden sm:inline">Exts</span>
+            </button>
+
+            <div class="h-6 w-px bg-gray-300 mx-1"></div>
+            
+            <input type="file" id="input-project-load" accept=".html" class="hidden">
+            <button id="btn-project-load" class="flex items-center space-x-1 px-3 py-1.5 border border-blue-200 text-blue-700 rounded-md hover:bg-blue-50 transition-all text-xs" title="Load Project HTML">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 5 17 10"/><line x1="12" y1="5" x2="12" y2="15"/></svg>
+                <span class="hidden xl:inline">Import HTML</span>
+            </button>
+            <button id="btn-project-save" class="flex items-center space-x-1 px-3 py-1.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-md hover:bg-blue-100 transition-all text-xs" title="Save Project HTML">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                <span class="hidden xl:inline">Export HTML</span>
+            </button>
+            
+            <button id="btn-download" class="flex items-center space-x-1 px-3 py-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-all shadow-sm text-xs" title="Save as PNG">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span class="hidden sm:inline">PNG</span>
+            </button>
+
+            <!-- Publish Button -->
+            <button id="btn-publish-modal" class="flex items-center space-x-1 px-3 py-1.5 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-all shadow-sm text-xs" title="Publish to Web">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                <span class="hidden sm:inline">Publish</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 relative overflow-hidden flex flex-col sm:flex-row">
+        <aside class="w-full sm:w-64 bg-white border-b sm:border-b-0 sm:border-r p-4 flex flex-col space-y-6 z-20 shadow-sm sm:shadow-none">
+            <section>
+                <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Colors</h3>
+                <div class="grid grid-cols-6 sm:grid-cols-4 gap-2 mb-3" id="color-palette"></div>
+                <div class="flex items-center space-x-2">
+                    <div class="relative w-8 h-8 rounded-full border-2 border-gray-200 overflow-hidden cursor-pointer">
+                        <input type="color" id="color-input" class="absolute inset-0 w-16 h-16 -m-4 cursor-pointer" value="#000000">
+                    </div>
+                    <span class="text-sm text-gray-500 font-mono" id="hex-label">#000000</span>
+                </div>
+            </section>
+
+            <section id="size-section">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Thickness</h3>
+                    <span id="size-label" class="text-xs font-bold bg-gray-100 px-2 py-0.5 rounded text-gray-600">5px</span>
+                </div>
+                <input type="range" id="size-slider" min="1" max="100" value="5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                <div class="mt-4 flex justify-center items-center h-12 bg-gray-50 rounded-lg border border-dashed border-gray-200">
+                    <div id="size-preview" class="bg-black rounded-full transition-all duration-75" style="width: 5px; height: 5px;"></div>
+                </div>
+            </section>
+
+            <!-- Selection Settings Panel -->
+            <section id="selection-panel" class="hidden space-y-3 bg-blue-50 p-3 rounded-lg border border-blue-200">
+                <h3 class="text-xs font-bold text-blue-800 uppercase tracking-wider">Selection Settings</h3>
+                <div class="flex items-center space-x-2">
+                    <input type="text" id="rotate-input" placeholder="e.g. 270+45" class="w-full px-2 py-1.5 text-sm border border-blue-300 rounded focus:ring-2 focus:ring-blue-400 outline-none">
+                    <span class="text-sm font-bold text-blue-600">°</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button onclick="setPreciseAngle(0)" class="px-2 py-1.5 bg-white border border-blue-200 text-[10px] font-bold rounded hover:bg-blue-100">0° Reset</button>
+                    <button onclick="setPreciseAngle(90)" class="px-2 py-1.5 bg-white border border-blue-200 text-[10px] font-bold rounded hover:bg-blue-100">90°</button>
+                    <button id="btn-copy-selection" class="px-2 py-1.5 bg-blue-600 text-white text-[10px] font-bold rounded hover:bg-blue-700">Copy (C)</button>
+                    <button id="btn-paste-selection" class="px-2 py-1.5 bg-indigo-600 text-white text-[10px] font-bold rounded hover:bg-indigo-700">Paste (V)</button>
+                </div>
+            </section>
+
+            <div class="mt-auto p-3 bg-blue-50 rounded-lg border border-blue-100 space-y-2">
+                <p class="text-[10px] text-blue-700 leading-tight font-medium">Shortcuts:</p>
+                <p class="text-[10px] text-blue-700 leading-tight">Ctrl+C/V: Selection Copy/Paste</p>
+                <p class="text-[10px] text-blue-700 leading-tight">Backspace/Del: Delete Selection</p>
+                <p class="text-[10px] text-blue-700 leading-tight">Angle field: Supports Math (270+45)</p>
+            </div>
+        </aside>
+
+        <div class="flex-1 bg-gray-100 canvas-container relative" id="canvas-wrapper">
+            <canvas id="canvas" tabindex="0" class="bg-white shadow-inner mx-auto"></canvas>
+            <input type="text" id="text-input-overlay" spellcheck="false">
+        </div>
+    </main>
+
+    <!-- Clear Confirmation Modal -->
+    <div id="modal-container" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-[150] p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-6 transform transition-all">
+            <h2 class="text-lg font-bold text-gray-900 mb-2">Clear everything?</h2>
+            <p class="text-gray-500 mb-6 text-sm">This action cannot be undone.</p>
+            <div class="flex space-x-3">
+                <button id="modal-cancel" class="flex-1 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg transition-all">Cancel</button>
+                <button id="modal-confirm" class="flex-1 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg transition-all">Clear Canvas</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Publish Modal -->
+    <div id="publish-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-[150] p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-6 transform transition-all">
+            <h2 class="text-lg font-bold text-gray-900 mb-2">Publish to Domain</h2>
+            <p class="text-gray-500 mb-6 text-sm">Choose a custom name for your live art site.</p>
+            <div class="mb-6 flex items-center shadow-sm rounded-lg overflow-hidden border border-gray-200">
+                <input type="text" id="publish-alias" placeholder="my-art" class="flex-1 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 border-r border-gray-200">
+                <span class="px-3 py-2 bg-gray-50 font-mono text-xs text-gray-500">sart.puter.site</span>
+            </div>
+            <div class="flex space-x-3">
+                <button id="publish-cancel" class="flex-1 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg transition-all">Cancel</button>
+                <button id="publish-confirm" class="flex-1 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-all">Publish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Extensions Modal -->
+    <div id="ext-modal" class="fixed inset-0 bg-black/50 hidden flex-col items-center justify-center z-[100] p-4">
+        <div class="bg-white border border-gray-200 p-6 rounded-xl shadow-2xl w-[500px] max-w-full relative flex flex-col max-h-[80vh]">
+            <h3 class="text-indigo-600 font-bold text-lg mb-1">Extensions Library</h3>
+            <p class="text-xs text-gray-500 mb-4">Open external tools in floating windows (Max 3). These windows can be resized from the bottom right corner.</p>
+            <div id="ext-list" class="flex flex-col gap-2 overflow-y-auto pr-2 flex-grow mb-4">
+                <!-- Extensions will be injected here -->
+            </div>
+            <div class="flex gap-2 border-t border-gray-200 pt-4">
+                <button onclick="closeExtModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 rounded-lg text-sm transition-all">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-2xl transition-all duration-300 opacity-0 translate-y-10 pointer-events-none z-[2000] text-sm font-medium">Action successful!</div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const canvasWrapper = document.getElementById('canvas-wrapper');
+        const textOverlay = document.getElementById('text-input-overlay');
+        
+        let isDrawing = false;
+        let lastX = 0, lastY = 0;
+        let startX = 0, startY = 0;
+        let snapshot = null; 
+
+        let currentTool = 'draw'; 
+        let currentColor = '#000000';
+        let currentSize = 5;
+        let textPos = { x: 0, y: 0 };
+
+        // Selection state
+        let selection = null; // { x, y, w, h, canvas, angle, path }
+        let isDraggingSelection = false;
+        let isDefiningSelection = false;
+        let isRotatingSelection = false;
+        let dragOffset = { x: 0, y: 0 };
+        let selectionPath = []; // For lasso tool
+
+        // Clipboard
+        let internalClipboard = null;
+        
+        let history = [];
+        let historyStep = -1;
+        const MAX_HISTORY = 30;
+
+        const buttons = {
+            draw: document.getElementById('btn-draw'),
+            select: document.getElementById('btn-select'),
+            lasso: document.getElementById('btn-lasso'),
+            rect: document.getElementById('btn-rect'),
+            circle: document.getElementById('btn-circle'),
+            fill: document.getElementById('btn-fill'),
+            text: document.getElementById('btn-text'),
+            erase: document.getElementById('btn-erase'),
+            undo: document.getElementById('btn-undo'),
+            redo: document.getElementById('btn-redo'),
+            clear: document.getElementById('btn-clear'),
+            download: document.getElementById('btn-download'),
+            projSave: document.getElementById('btn-project-save'),
+            projLoad: document.getElementById('btn-project-load'),
+            projInput: document.getElementById('input-project-load'),
+            copyBtn: document.getElementById('btn-copy-selection'),
+            pasteBtn: document.getElementById('btn-paste-selection')
+        };
+        
+        const colorInput = document.getElementById('color-input');
+        const hexLabel = document.getElementById('hex-label');
+        const sizeSlider = document.getElementById('size-slider');
+        const sizeLabel = document.getElementById('size-label');
+        const sizePreview = document.getElementById('size-preview');
+        const palette = document.getElementById('color-palette');
+        const sizeSection = document.getElementById('size-section');
+        const selectionPanel = document.getElementById('selection-panel');
+        const rotateInput = document.getElementById('rotate-input');
+        const modalContainer = document.getElementById('modal-container');
+        const extModal = document.getElementById('ext-modal');
+        const publishModal = document.getElementById('publish-modal');
+        const toast = document.getElementById('toast');
+
+        const colors = ['#000000', '#4b5563', '#ef4444', '#f97316', '#f59e0b', '#10b981', '#3b82f6', '#6366f1', '#8b5cf6', '#ec4899', '#ffffff'];
+
+        window.onload = () => {
+            initCanvas();
+            createPalette();
+            saveToHistory();
+            animate();
+            initDashboard();
+        };
+
+        function initCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth - 40;
+            canvas.height = container.clientHeight - 40;
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            canvas.style.marginTop = `${(container.clientHeight - canvas.height) / 2}px`;
+            snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        }
+
+        function createPalette() {
+            colors.forEach(color => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full aspect-square rounded-full border border-gray-200 transition-transform active:scale-95 hover:scale-105';
+                btn.style.backgroundColor = color;
+                btn.onclick = () => selectColor(color);
+                palette.appendChild(btn);
+            });
+        }
+
+        function evaluateMath(str) {
+            const sanitized = str.replace(/[^-()\d/*+.]/g, '');
+            if (!sanitized) return null;
+            try {
+                const result = new Function(`return ${sanitized}`)();
+                return isFinite(result) ? result : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function drawSelectionToMain(context) {
+            if (!selection || !selection.canvas) return;
+            const centerX = selection.x + selection.w / 2;
+            const centerY = selection.y + selection.h / 2;
+            
+            context.save();
+            context.translate(centerX, centerY);
+            context.rotate(selection.angle || 0);
+            context.drawImage(selection.canvas, -selection.w / 2, -selection.h / 2);
+            context.restore();
+        }
+
+        function stampSelection() {
+            if (selection && selection.canvas) {
+                ctx.putImageData(snapshot, 0, 0);
+                drawSelectionToMain(ctx);
+                selection = null;
+                snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                selectionPanel.classList.add('hidden');
+                saveToHistory();
+            }
+        }
+
+        function isPointInSelection(x, y) {
+            if (!selection) return false;
+            return x >= selection.x && x <= selection.x + selection.w &&
+                   y >= selection.y && y <= selection.y + selection.h;
+        }
+
+        function getRotationHandlePos() {
+            if (!selection) return null;
+            const centerX = selection.x + selection.w / 2;
+            const centerY = selection.y + selection.h / 2;
+            const angle = selection.angle || 0;
+            const offset = -(selection.h / 2 + 30);
+            return {
+                x: centerX + Math.sin(angle) * offset,
+                y: centerY - Math.cos(angle) * offset
+            };
+        }
+
+        function copySelection() {
+            if (selection && selection.canvas) {
+                internalClipboard = {
+                    canvas: selection.canvas,
+                    w: selection.w,
+                    h: selection.h,
+                    angle: selection.angle
+                };
+                showToast("Section copied");
+            }
+        }
+
+        function pasteSelection() {
+            if (internalClipboard) {
+                stampSelection();
+                selection = {
+                    x: 50, y: 50,
+                    w: internalClipboard.w,
+                    h: internalClipboard.h,
+                    canvas: internalClipboard.canvas,
+                    angle: internalClipboard.angle
+                };
+                selectionPanel.classList.remove('hidden');
+                showToast("Section pasted");
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement === textOverlay || document.activeElement === rotateInput) return;
+            
+            if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
+                e.preventDefault();
+                copySelection();
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
+                if (internalClipboard) {
+                    e.preventDefault();
+                    pasteSelection();
+                }
+            }
+
+            if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
+            if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key === 'z'))) { e.preventDefault(); redo(); }
+            
+            if ((e.key === 'Backspace' || e.key === 'Delete') && selection) {
+                e.preventDefault();
+                selection = null;
+                ctx.putImageData(snapshot, 0, 0); 
+                selectionPanel.classList.add('hidden');
+                saveToHistory();
+            }
+        });
+
+        rotateInput.addEventListener('change', (e) => {
+            if (selection) {
+                const val = e.target.value;
+                const result = evaluateMath(val);
+                if (result !== null) {
+                    selection.angle = result * Math.PI / 180;
+                    e.target.value = Math.round(result * 100) / 100;
+                } else {
+                    e.target.value = Math.round(selection.angle * 180 / Math.PI);
+                }
+            }
+        });
+
+        rotateInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') rotateInput.blur();
+        });
+
+        function setPreciseAngle(deg) {
+            if (selection) {
+                selection.angle = deg * Math.PI / 180;
+                rotateInput.value = deg;
+            }
+        }
+
+        function handleMouseDown(e) {
+            if (e.target.closest('.ext-window')) return;
+
+            if (document.activeElement === rotateInput) rotateInput.blur();
+            canvas.focus();
+            if (textOverlay.style.display === 'block') commitText();
+
+            const pos = getCoordinates(e);
+            startX = pos.x;
+            startY = pos.y;
+            [lastX, lastY] = [pos.x, pos.y];
+
+            if (currentTool === 'text') { showTextInput(pos.x, pos.y); return; }
+            if (currentTool === 'fill') { performFill(Math.round(pos.x), Math.round(pos.y)); return; }
+
+            if (currentTool === 'select' || currentTool === 'lasso') {
+                const handle = getRotationHandlePos();
+                if (handle && Math.hypot(pos.x - handle.x, pos.y - handle.y) < 15) {
+                    isRotatingSelection = true;
+                    return;
+                }
+                
+                if (isPointInSelection(pos.x, pos.y)) {
+                    isDraggingSelection = true;
+                    dragOffset.x = pos.x - selection.x;
+                    dragOffset.y = pos.y - selection.y;
+                    return;
+                } else {
+                    stampSelection(); 
+                    isDefiningSelection = true;
+                    selectionPath = [{x: pos.x, y: pos.y}];
+                    snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    return;
+                }
+            }
+
+            isDrawing = true;
+            snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            if (currentTool === 'draw' || currentTool === 'erase') draw(e);
+        }
+
+        function draw(e) {
+            const pos = getCoordinates(e);
+
+            if (isDefiningSelection) {
+                ctx.putImageData(snapshot, 0, 0);
+                if (currentTool === 'lasso') {
+                    selectionPath.push({x: pos.x, y: pos.y});
+                    ctx.beginPath();
+                    ctx.setLineDash([4, 4]);
+                    ctx.strokeStyle = '#3b82f6';
+                    ctx.moveTo(selectionPath[0].x, selectionPath[0].y);
+                    for (let p of selectionPath) ctx.lineTo(p.x, p.y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                } else {
+                    ctx.setLineDash([4, 4]);
+                    ctx.strokeStyle = '#3b82f6';
+                    ctx.strokeRect(startX, startY, pos.x - startX, pos.y - startY);
+                    ctx.setLineDash([]);
+                }
+                lastX = pos.x;
+                lastY = pos.y;
+                return;
+            }
+
+            if (isRotatingSelection) {
+                const centerX = selection.x + selection.w / 2;
+                const centerY = selection.y + selection.h / 2;
+                selection.angle = Math.atan2(pos.y - centerY, pos.x - centerX) + Math.PI / 2;
+                rotateInput.value = Math.round(selection.angle * 180 / Math.PI);
+                return;
+            }
+
+            if (isDraggingSelection) {
+                selection.x = pos.x - dragOffset.x;
+                selection.y = pos.y - dragOffset.y;
+                return;
+            }
+
+            if (!isDrawing) return;
+            e.preventDefault();
+
+            if (currentTool === 'draw' || currentTool === 'erase') {
+                ctx.beginPath();
+                ctx.moveTo(lastX, lastY);
+                ctx.lineTo(pos.x, pos.y);
+                ctx.strokeStyle = currentTool === 'erase' ? 'white' : currentColor;
+                ctx.lineWidth = currentSize;
+                ctx.stroke();
+            } else if (['rect', 'circle'].includes(currentTool)) {
+                ctx.putImageData(snapshot, 0, 0);
+                ctx.beginPath();
+                ctx.strokeStyle = currentColor;
+                ctx.lineWidth = currentSize;
+                if (currentTool === 'rect') ctx.strokeRect(startX, startY, pos.x - startX, pos.y - startY);
+                else {
+                    const radius = Math.sqrt(Math.pow(startX - pos.x, 2) + Math.pow(startY - pos.y, 2));
+                    ctx.arc(startX, startY, radius, 0, 2 * Math.PI);
+                    ctx.stroke();
+                }
+            }
+            lastX = pos.x;
+            lastY = pos.y;
+        }
+
+        function stopDrawing() {
+            if (isDefiningSelection) {
+                isDefiningSelection = false;
+                let x, y, w, h;
+                if (currentTool === 'lasso' && selectionPath.length > 3) {
+                    const xs = selectionPath.map(p => p.x);
+                    const ys = selectionPath.map(p => p.y);
+                    x = Math.min(...xs); y = Math.min(...ys);
+                    w = Math.max(...xs) - x; h = Math.max(...ys) - y;
+                } else {
+                    x = Math.min(startX, lastX); y = Math.min(startY, lastY);
+                    w = Math.max(2, Math.abs(lastX - startX)); h = Math.max(2, Math.abs(lastY - startY));
+                }
+
+                if (w > 2 && h > 2) {
+                    ctx.putImageData(snapshot, 0, 0);
+                    const tempCanvas = document.createElement('canvas');
+                    tempCanvas.width = w; tempCanvas.height = h;
+                    const tctx = tempCanvas.getContext('2d');
+                    if (currentTool === 'lasso') {
+                        tctx.beginPath();
+                        tctx.moveTo(selectionPath[0].x - x, selectionPath[0].y - y);
+                        for (let p of selectionPath) tctx.lineTo(p.x - x, p.y - y);
+                        tctx.closePath();
+                        tctx.clip();
+                    }
+                    tctx.drawImage(canvas, x, y, w, h, 0, 0, w, h);
+                    selection = { x, y, w, h, canvas: tempCanvas, angle: 0 };
+                    ctx.save();
+                    if (currentTool === 'lasso') {
+                        ctx.beginPath();
+                        ctx.moveTo(selectionPath[0].x, selectionPath[0].y);
+                        for (let p of selectionPath) ctx.lineTo(p.x, p.y);
+                        ctx.closePath();
+                        ctx.clip();
+                    }
+                    ctx.fillStyle = 'white';
+                    ctx.fillRect(x, y, w, h);
+                    ctx.restore();
+                    snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    selectionPanel.classList.remove('hidden');
+                    rotateInput.value = 0;
+                    saveToHistory();
+                } else { selection = null; }
+            }
+            if (isDraggingSelection) isDraggingSelection = false;
+            if (isRotatingSelection) isRotatingSelection = false;
+            if (isDrawing) {
+                isDrawing = false;
+                snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                saveToHistory();
+            }
+        }
+
+        function animate() {
+            if (selection && !isDefiningSelection) {
+                ctx.putImageData(snapshot, 0, 0); 
+                drawSelectionToMain(ctx);
+                const centerX = selection.x + selection.w / 2;
+                const centerY = selection.y + selection.h / 2;
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(selection.angle || 0);
+                ctx.setLineDash([4, 4]);
+                ctx.strokeStyle = '#3b82f6';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(-selection.w / 2, -selection.h / 2, selection.w, selection.h);
+                ctx.beginPath();
+                ctx.moveTo(0, -selection.h / 2); ctx.lineTo(0, -selection.h / 2 - 30);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#3b82f6';
+                ctx.beginPath(); ctx.arc(0, -selection.h / 2 - 30, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.restore();
+            } else if (!selection && !isDefiningSelection && !isDrawing) {
+                if (snapshot) ctx.putImageData(snapshot, 0, 0);
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function getCoordinates(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
+            const clientY = (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function performFill(startX, startY) {
+            const target = getPixelColor(startX, startY);
+            const fill = hexToRgb(currentColor);
+            if (colorsMatch(target, fill)) return;
+            floodFill(startX, startY, target, fill);
+            snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            saveToHistory();
+        }
+
+        function getPixelColor(x, y) {
+            const d = ctx.getImageData(x, y, 1, 1).data;
+            return { r: d[0], g: d[1], b: d[2] };
+        }
+
+        function hexToRgb(hex) {
+            const r = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return r ? { r: parseInt(r[1], 16), g: parseInt(r[2], 16), b: parseInt(r[3], 16) } : { r: 0, g: 0, b: 0 };
+        }
+
+        function colorsMatch(c1, c2, t = 5) {
+            return Math.abs(c1.r - c2.r) <= t && Math.abs(c1.g - c2.g) <= t && Math.abs(c1.b - c2.b) <= t;
+        }
+
+        function floodFill(startX, startY, targetColor, fillColor) {
+            const width = canvas.width, height = canvas.height;
+            const imageData = ctx.getImageData(0, 0, width, height);
+            const data = imageData.data;
+            const stack = [[startX, startY]];
+            while (stack.length > 0) {
+                const [x, y] = stack.pop();
+                const offset = (y * width + x) * 4;
+                if (colorsMatch({r: data[offset], g: data[offset+1], b: data[offset+2]}, targetColor)) {
+                    data[offset] = fillColor.r; data[offset+1] = fillColor.g; data[offset+2] = fillColor.b; data[offset+3] = 255;
+                    if (x > 0) stack.push([x - 1, y]);
+                    if (x < width - 1) stack.push([x + 1, y]);
+                    if (y > 0) stack.push([x, y - 1]);
+                    if (y < height - 1) stack.push([x, y + 1]);
+                }
+            }
+            ctx.putImageData(imageData, 0, 0);
+        }
+
+        function showTextInput(canvasX, canvasY) {
+            textPos = { x: canvasX, y: canvasY };
+            const fontSize = Math.max(14, currentSize * 2);
+            textOverlay.style.left = `${canvas.offsetLeft + canvasX}px`;
+            textOverlay.style.top = `${canvas.offsetTop + canvasY - (fontSize / 2)}px`;
+            textOverlay.style.fontSize = `${fontSize}px`;
+            textOverlay.style.color = currentColor;
+            textOverlay.style.display = 'block';
+            textOverlay.value = '';
+            setTimeout(() => textOverlay.focus(), 10);
+        }
+
+        function commitText() {
+            const text = textOverlay.value.trim();
+            if (text) {
+                const fs = Math.max(14, currentSize * 2);
+                ctx.font = `${fs}px sans-serif`;
+                ctx.fillStyle = currentColor;
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, textPos.x, textPos.y);
+                snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                saveToHistory();
+            }
+            textOverlay.style.display = 'none';
+        }
+
+        textOverlay.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') commitText();
+            else if (e.key === 'Escape') textOverlay.style.display = 'none';
+        });
+
+        function selectColor(color) {
+            currentColor = color;
+            colorInput.value = color;
+            hexLabel.innerText = color.toUpperCase();
+            sizePreview.style.backgroundColor = color;
+            if (currentTool === 'erase') setTool('draw');
+        }
+
+        function setTool(tool) {
+            stampSelection(); 
+            if (textOverlay.style.display === 'block') commitText();
+            currentTool = tool;
+            Object.keys(buttons).forEach(key => buttons[key]?.classList.remove('tool-active'));
+            if (buttons[tool]) buttons[tool].classList.add('tool-active');
+            canvas.className = 'bg-white shadow-inner mx-auto';
+            if (tool === 'text') canvas.classList.add('text-cursor');
+            else if (tool === 'fill') canvas.classList.add('fill-cursor');
+            else if (tool === 'select' || tool === 'lasso') canvas.classList.add('select-cursor');
+            else canvas.classList.add('canvas-container');
+            sizeSection.style.opacity = (tool === 'fill' || tool === 'select' || tool === 'lasso') ? '0.3' : '1';
+            sizePreview.style.backgroundColor = tool === 'erase' ? 'white' : currentColor;
+        }
+
+        function saveToHistory() {
+            if (historyStep < history.length - 1) history = history.slice(0, historyStep + 1);
+            history.push(canvas.toDataURL());
+            if (history.length > MAX_HISTORY) history.shift();
+            else historyStep++;
+            updateHistoryButtons();
+            triggerAutoSave();
+        }
+
+        function undo() { stampSelection(); if (historyStep > 0) { historyStep--; loadHistoryStep(); } }
+        function redo() { stampSelection(); if (historyStep < history.length - 1) { historyStep++; loadHistoryStep(); } }
+
+        function loadHistoryStep() {
+            const img = new Image();
+            img.src = history[historyStep];
+            img.onload = () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+                snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height); 
+                updateHistoryButtons();
+            };
+        }
+
+        function updateHistoryButtons() {
+            buttons.undo.disabled = historyStep <= 0;
+            buttons.redo.disabled = historyStep >= history.length - 1;
+        }
+
+        window.addEventListener('paste', (e) => {
+            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            let imageFound = false;
+            for (let item of items) {
+                if (item.type.indexOf("image") !== -1) {
+                    imageFound = true;
+                    const blob = item.getAsFile();
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            stampSelection();
+                            let scale = Math.min(1, (canvas.width * 0.8) / img.width, (canvas.height * 0.8) / img.height);
+                            const w = img.width * scale, h = img.height * scale;
+                            const tempCanvas = document.createElement('canvas');
+                            tempCanvas.width = w; tempCanvas.height = h;
+                            tempCanvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                            selection = { x: 50, y: 50, w, h, canvas: tempCanvas, angle: 0 };
+                            selectionPanel.classList.remove('hidden');
+                            saveToHistory();
+                            showToast("Image pasted!");
+                        };
+                        img.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(blob);
+                }
+            }
+            if (!imageFound) {
+                const html = e.clipboardData.getData('text/html');
+                const match = html.match(/src="([^"]+)"/);
+                if (match) {
+                    const img = new Image();
+                    img.crossOrigin = "anonymous";
+                    img.onload = () => {
+                        stampSelection();
+                        let scale = Math.min(1, (canvas.width * 0.8) / img.width, (canvas.height * 0.8) / img.height);
+                        const w = img.width * scale, h = img.height * scale;
+                        const tempCanvas = document.createElement('canvas');
+                        tempCanvas.width = w; tempCanvas.height = h;
+                        tempCanvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        selection = { x: 50, y: 50, w, h, canvas: tempCanvas, angle: 0 };
+                        selectionPanel.classList.remove('hidden');
+                        saveToHistory();
+                        showToast("Image pasted from web!");
+                    };
+                    img.src = match[1];
+                }
+            }
+        });
+
+        canvas.addEventListener('mousedown', handleMouseDown);
+        window.addEventListener('mousemove', (e) => {
+            const pos = getCoordinates(e);
+            if ((currentTool === 'select' || currentTool === 'lasso') && selection) {
+                const h = getRotationHandlePos();
+                if (h && Math.hypot(pos.x - h.x, pos.y - h.y) < 15) {
+                    canvas.classList.add('rotate-cursor');
+                } else if (isPointInSelection(pos.x, pos.y)) {
+                    canvas.classList.add('move-cursor');
+                } else {
+                    canvas.classList.remove('move-cursor', 'rotate-cursor');
+                }
+            }
+            draw(e);
+        });
+        window.addEventListener('mouseup', stopDrawing);
+
+        colorInput.oninput = (e) => selectColor(e.target.value);
+        sizeSlider.oninput = (e) => {
+            currentSize = parseInt(e.target.value);
+            sizeLabel.innerText = `${currentSize}px`;
+            sizePreview.style.width = sizePreview.style.height = `${Math.min(currentSize, 40)}px`;
+        };
+
+        buttons.draw.onclick = () => setTool('draw');
+        buttons.select.onclick = () => setTool('select');
+        buttons.lasso.onclick = () => setTool('lasso');
+        buttons.rect.onclick = () => setTool('rect');
+        buttons.circle.onclick = () => setTool('circle');
+        buttons.fill.onclick = () => setTool('fill');
+        buttons.erase.onclick = () => setTool('erase');
+        buttons.text.onclick = () => setTool('text');
+        buttons.undo.onclick = undo;
+        buttons.redo.onclick = redo;
+        buttons.copyBtn.onclick = copySelection;
+        buttons.pasteBtn.onclick = pasteSelection;
+
+        document.getElementById('btn-clear').onclick = () => {
+            document.getElementById('modal-container').classList.remove('hidden');
+            document.getElementById('modal-container').classList.add('flex');
+        };
+        document.getElementById('modal-cancel').onclick = () => {
+            document.getElementById('modal-container').classList.add('hidden');
+            document.getElementById('modal-container').classList.remove('flex');
+        };
+        document.getElementById('modal-confirm').onclick = () => {
+            initCanvas(); selection = null; snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            selectionPanel.classList.add('hidden');
+            saveToHistory(); 
+            document.getElementById('modal-container').classList.add('hidden');
+            document.getElementById('modal-container').classList.remove('flex');
+        };
+
+        buttons.download.onclick = () => {
+            stampSelection();
+            const link = document.createElement('a');
+            link.download = 'drawing.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        };
+
+        buttons.projSave.onclick = () => {
+            stampSelection();
+            const projectData = { image: canvas.toDataURL(), timestamp: Date.now() };
+            const blob = new Blob([JSON.stringify(projectData)], { type: 'text/html' });
+            const link = document.createElement('a');
+            link.download = 'project.html';
+            link.href = URL.createObjectURL(blob);
+            link.click();
+            showToast("Project exported");
+        };
+
+        buttons.projLoad.onclick = () => buttons.projInput.click();
+        buttons.projInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    if (data.image) {
+                        const img = new Image();
+                        img.onload = () => {
+                            ctx.clearRect(0, 0, canvas.width, canvas.height);
+                            ctx.drawImage(img, 0, 0);
+                            snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                            saveToHistory();
+                            showToast("Project imported");
+                        };
+                        img.src = data.image;
+                    }
+                } catch (err) { showToast("Invalid project file"); }
+            };
+            reader.readAsText(file);
+        };
+
+        // --- PUBLISH LOGIC ---
+        document.getElementById('btn-publish-modal').onclick = () => {
+            publishModal.classList.remove('hidden');
+            publishModal.classList.add('flex');
+        };
+        
+        document.getElementById('publish-cancel').onclick = () => {
+            publishModal.classList.add('hidden');
+            publishModal.classList.remove('flex');
+        };
+        
+        document.getElementById('publish-confirm').onclick = async () => {
+            const alias = document.getElementById('publish-alias').value.trim() || "my-art";
+            const cleanAlias = alias.toLowerCase().replace(/[^a-z0-9-]/g, '');
+            const subdomain = `${cleanAlias}sart`;
+
+            publishModal.classList.add('hidden');
+            publishModal.classList.remove('flex');
+            showToast(`Publishing to ${subdomain}...`);
+
+            try {
+                stampSelection();
+                const dataUrl = canvas.toDataURL('image/png');
+                const res = await fetch(dataUrl);
+                const blob = await res.blob();
+                
+                const htmlContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${cleanAlias} - SuperART</title>
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #f3f4f6; display: flex; justify-content: center; align-items: center; }
+        img { max-width: 95vw; max-height: 95vh; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-radius: 8px; background: white; }
+    </style>
+</head>
+<body>
+    <img src="canvas.png" alt="SuperART Canvas">
+</body>
+</html>`;
+                
+                const dirName = `superart_publish_${subdomain}`;
+                await puter.fs.mkdir(dirName, { recursive: true });
+                await puter.fs.write(`${dirName}/index.html`, htmlContent);
+                await puter.fs.write(`${dirName}/canvas.png`, blob);
+                
+                const site = await puter.hosting.create(subdomain, dirName);
+                
+                showToast(`Success! Live at: <a href="https://${site.subdomain}.puter.site" target="_blank" class="text-blue-300 underline hover:text-blue-200 ml-1">https://${site.subdomain}.puter.site</a>`, true, 8000);
+            } catch (error) {
+                console.error("Publishing error:", error);
+                showToast("Publish failed. Name might be taken.");
+            }
+        };
+
+        function showToast(msg, isHTML = false, duration = 2000) {
+            if (isHTML) {
+                toast.innerHTML = msg;
+                toast.classList.remove('pointer-events-none');
+                toast.classList.add('pointer-events-auto');
+            } else {
+                toast.innerText = msg;
+                toast.classList.add('pointer-events-none');
+                toast.classList.remove('pointer-events-auto');
+            }
+            toast.classList.replace('opacity-0', 'opacity-100');
+            setTimeout(() => {
+                toast.classList.replace('opacity-100', 'opacity-0');
+                if (isHTML) {
+                    setTimeout(() => {
+                        toast.classList.add('pointer-events-none');
+                        toast.classList.remove('pointer-events-auto');
+                    }, 300);
+                }
+            }, duration);
+        }
+
+        // --- EXTENSIONS SYSTEM ---
+        let activeExtensions = [];
+        let extZIndex = 2000;
+
+        const scratchpadHTML = `<!DOCTYPE html><html><head><style>body,html{margin:0;padding:0;height:100%;background:#1e293b}textarea{width:100%;height:100%;background:transparent;border:none;color:#fbbf24;padding:15px;box-sizing:border-box;resize:none;font-family:monospace;outline:none}</style></head><body><textarea id="pad" placeholder="Quick notes here..."></textarea><script>const t=document.getElementById('pad');t.value=localStorage.getItem('whiteboard_scratchpad')||'';t.addEventListener('input',()=>localStorage.setItem('whiteboard_scratchpad',t.value));<\/script></body></html>`;
+
+        const availableExtensions = [
+            { id: 'luxplayer', name: 'LUXPlayer', url: 'https://player.luxworldplus.com', desc: 'Premium Privacy Video Player' },
+            { id: 'vdraw', name: 'VDraw AI Editor', url: 'https://vdraw.ai/ai-image-editor', desc: 'AI Image Editing tool' },
+            { id: 'photoroom', name: 'Photoroom Bg Remover', url: 'https://www.photoroom.com/tools/background-remover', desc: 'Remove backgrounds instantly' },
+            { id: 'coolors', name: 'Coolors Palettes', url: 'https://coolors.co/palettes/trending', desc: 'Browse trending color palettes' },
+            { id: 'scratchpad', name: 'Scratchpad', type: 'srcdoc', content: scratchpadHTML, desc: 'Persistent local text notes' }
+        ];
+
+        window.openExtModal = function() { 
+            extModal.classList.remove('hidden');
+            extModal.classList.add('flex');
+            const list = document.getElementById('ext-list');
+            list.innerHTML = '';
+            availableExtensions.forEach(ext => {
+                const isOpen = activeExtensions.find(e => e.id === ext.id);
+                const item = document.createElement('div');
+                item.className = 'bg-gray-50 p-3 rounded-lg border border-gray-200 flex justify-between items-center';
+                item.innerHTML = `
+                    <div class="flex flex-col">
+                        <span class="text-sm text-gray-800 font-bold">${ext.name}</span>
+                        <span class="text-[10px] text-gray-500">${ext.desc}</span>
+                    </div>
+                    <button onclick="toggleExtension('${ext.id}')" class="px-3 py-1.5 rounded text-xs font-bold transition-colors ${isOpen ? 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100' : 'bg-indigo-600 text-white hover:bg-indigo-700'}">
+                        ${isOpen ? 'Close' : 'Open'}
+                    </button>
+                `;
+                list.appendChild(item);
+            });
+        };
+        
+        window.closeExtModal = function() { 
+            extModal.classList.add('hidden');
+            extModal.classList.remove('flex');
+        };
+
+        window.toggleExtension = function(id) {
+            if (activeExtensions.find(e => e.id === id)) {
+                closeExtensionWindow(id);
+            } else {
+                if (activeExtensions.length >= 3) {
+                    alert("You can only have up to 3 extensions open at once to preserve performance.");
+                    return;
+                }
+                openExtensionWindow(id);
+            }
+            openExtModal(); 
+        };
+
+        function openExtensionWindow(id) {
+            const ext = availableExtensions.find(e => e.id === id);
+            if(!ext) return;
+            activeExtensions.push(ext);
+
+            const win = document.createElement('div');
+            win.id = 'ext-win-' + id;
+            win.className = 'ext-window absolute flex flex-col bg-white border border-gray-300 rounded-lg shadow-2xl';
+            win.style.width = '450px';
+            win.style.height = '600px';
+            win.style.left = (100 + activeExtensions.length * 40) + 'px';
+            win.style.top = (80 + activeExtensions.length * 40) + 'px';
+            win.style.zIndex = ++extZIndex;
+
+            const header = document.createElement('div');
+            header.className = 'bg-gray-100 p-2 flex justify-between items-center cursor-move border-b border-gray-200 select-none rounded-t-lg';
+            header.innerHTML = `
+                <span class="text-xs text-gray-600 font-bold px-2">${ext.name}</span>
+                <button onclick="closeExtensionWindow('${id}')" class="text-gray-400 hover:text-red-500 p-1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+            `;
+
+            const iframe = document.createElement('iframe');
+            if (ext.type === 'srcdoc') {
+                iframe.srcdoc = ext.content;
+            } else {
+                iframe.src = ext.url;
+            }
+            iframe.className = 'flex-grow w-full bg-white rounded-b-lg';
+            iframe.style.border = 'none';
+
+            let isDragging = false, startX, startY, initialLeft, initialTop;
+            
+            header.addEventListener('mousedown', (e) => {
+                if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
+                isDragging = true;
+                win.style.zIndex = ++extZIndex; 
+                startX = e.clientX; startY = e.clientY;
+                initialLeft = parseInt(win.style.left); initialTop = parseInt(win.style.top);
+                iframe.style.pointerEvents = 'none';
+                document.addEventListener('mousemove', onDragExt);
+                document.addEventListener('mouseup', stopDragExt);
+            });
+
+            win.addEventListener('mousedown', (e) => { 
+                win.style.zIndex = ++extZIndex; 
+                e.stopPropagation(); 
+            });
+
+            function onDragExt(e) {
+                if(!isDragging) return;
+                win.style.left = (initialLeft + e.clientX - startX) + 'px';
+                win.style.top = (initialTop + e.clientY - startY) + 'px';
+            }
+
+            function stopDragExt() {
+                isDragging = false;
+                iframe.style.pointerEvents = 'auto';
+                document.removeEventListener('mousemove', onDragExt);
+                document.removeEventListener('mouseup', stopDragExt);
+            }
+
+            win.appendChild(header);
+            win.appendChild(iframe);
+            document.body.appendChild(win);
+        }
+
+        window.closeExtensionWindow = function(id) {
+            const win = document.getElementById('ext-win-' + id);
+            if (win) win.remove();
+            activeExtensions = activeExtensions.filter(e => e.id !== id);
+            if(!extModal.classList.contains('hidden')) openExtModal(); 
+        };
+
+        // --- DASHBOARD & LOCAL STORAGE LOGIC ---
+        const STORAGE_KEY = 'superart_local_projects';
+        let currentProjectId = null;
+        let autoSaveTimeout = null;
+        
+        const dashboardView = document.getElementById('dashboard-view');
+        const projectGrid = document.getElementById('project-grid');
+        const projectTitleInput = document.getElementById('project-title-input');
+
+        function getProjects() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+            catch (e) { return []; }
+        }
+
+        function saveProjects(projects) {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(projects)); }
+            catch(e) {
+                if (e.name === 'QuotaExceededError' || e.message.includes('quota')) {
+                    showToast("Storage full! Delete some artworks on the dashboard to save space.", false, 4000);
+                }
+            }
+        }
+
+        function initDashboard() {
+            dashboardView.classList.remove('hidden');
+            renderDashboard();
+        }
+
+        function renderDashboard() {
+            const projects = getProjects();
+            projectGrid.innerHTML = '';
+            
+            projects.sort((a,b) => b.updatedAt - a.updatedAt).forEach(proj => {
+                const card = document.createElement('div');
+                card.className = 'bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all cursor-pointer group flex flex-col relative overflow-hidden';
+                const date = new Date(proj.updatedAt).toLocaleDateString();
+                
+                const delBtn = document.createElement('button');
+                delBtn.className = 'absolute top-2 right-2 bg-white/90 text-red-500 p-1.5 rounded-full shadow opacity-0 group-hover:opacity-100 hover:bg-red-50 transition-all z-10';
+                delBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+                delBtn.title = "Delete Artwork";
+                delBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    if(confirm("Permanently delete this artwork?")) deleteProject(proj.id);
+                };
+
+                card.innerHTML = `
+                    <div class="h-32 bg-[#f8f9fa] border-b border-gray-100 relative flex items-center justify-center p-2">
+                        <img src="${proj.thumbnail}" class="max-w-full max-h-full object-contain drop-shadow-sm" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'24\\' height=\\'24\\' viewBox=\\'0 0 24 24\\' fill=\\'none\\' stroke=\\'%23ccc\\' stroke-width=\\'2\\'%3E%3Cpath d=\\'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\\'/%3E%3Cpolyline points=\\'7 10 12 15 17 10\\'/%3E%3Cline x1=\\'12\\' y1=\\'15\\' x2=\\'12\\' y2=\\'3\\'/%3E%3C/svg%3E'">
+                    </div>
+                    <div class="p-3 bg-white">
+                        <h3 class="font-medium text-sm text-gray-800 truncate">${proj.title}</h3>
+                        <p class="text-[10px] text-gray-500 mt-1">Edited ${date}</p>
+                    </div>
+                `;
+                card.appendChild(delBtn);
+                card.onclick = () => loadProject(proj.id);
+                projectGrid.appendChild(card);
+            });
+        }
+
+        function createNewProject() {
+            currentProjectId = 'proj_' + Date.now();
+            projectTitleInput.value = 'Untitled Artwork';
+            
+            initCanvas();
+            selection = null;
+            snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            selectionPanel.classList.add('hidden');
+            history = [];
+            historyStep = -1;
+            
+            dashboardView.classList.add('hidden');
+            saveCurrentProject(); 
+        }
+
+        function loadProject(id) {
+            const projects = getProjects();
+            const proj = projects.find(p => p.id === id);
+            if (!proj) return;
+
+            currentProjectId = proj.id;
+            projectTitleInput.value = proj.title || 'Untitled Artwork';
+            
+            const img = new Image();
+            img.onload = () => {
+                initCanvas();
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+                snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                history = [];
+                historyStep = -1;
+                saveToHistory();
+                dashboardView.classList.add('hidden');
+            };
+            img.src = proj.data;
+        }
+
+        function deleteProject(id) {
+            let projects = getProjects();
+            projects = projects.filter(p => p.id !== id);
+            saveProjects(projects);
+            renderDashboard();
+        }
+
+        function saveCurrentProject() {
+            if (!currentProjectId) return;
+            
+            const projects = getProjects();
+            const existingIdx = projects.findIndex(p => p.id === currentProjectId);
+            
+            // Save as compressed JPEG to avoid hitting localStorage limits rapidly
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85); 
+            
+            // Create thumbnail
+            const thumbCanvas = document.createElement('canvas');
+            const aspect = canvas.height / canvas.width;
+            thumbCanvas.width = 250;
+            thumbCanvas.height = 250 * aspect;
+            const tCtx = thumbCanvas.getContext('2d');
+            tCtx.fillStyle = 'white';
+            tCtx.fillRect(0,0, thumbCanvas.width, thumbCanvas.height);
+            tCtx.drawImage(canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
+            const thumbUrl = thumbCanvas.toDataURL('image/jpeg', 0.5);
+
+            const projData = {
+                id: currentProjectId,
+                title: projectTitleInput.value.trim() || 'Untitled Artwork',
+                updatedAt: Date.now(),
+                thumbnail: thumbUrl,
+                data: dataUrl
+            };
+
+            if (existingIdx >= 0) projects[existingIdx] = projData;
+            else projects.push(projData);
+            
+            saveProjects(projects);
+            renderDashboard(); 
+        }
+
+        function triggerAutoSave() {
+            if (!currentProjectId) return;
+            clearTimeout(autoSaveTimeout);
+            autoSaveTimeout = setTimeout(() => {
+                saveCurrentProject();
+            }, 1000); // Auto-save 1 second after user stops drawing
+        }
+
+        window.goToDashboard = function() {
+            if(currentProjectId) saveCurrentProject();
+            currentProjectId = null;
+            dashboardView.classList.remove('hidden');
+            renderDashboard();
+        };
+
+        document.getElementById('btn-new-project').onclick = createNewProject;
+        
+        projectTitleInput.addEventListener('change', () => {
+            if(currentProjectId) saveCurrentProject();
+        });
+
+    </script>
+</body>
+</html>
