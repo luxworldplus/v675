@@ -130,6 +130,12 @@
                 <button id="btn-circle" class="p-2 rounded-md hover:bg-white transition-all" title="Circle">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>
                 </button>
+                <button id="btn-line" class="p-2 rounded-md hover:bg-white transition-all" title="Line">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/></svg>
+                </button>
+                <button id="btn-triangle" class="p-2 rounded-md hover:bg-white transition-all" title="Triangle">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2L12 3z"/></svg>
+                </button>
                 <button id="btn-fill" class="p-2 rounded-md hover:bg-white transition-all" title="Fill Tool">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 11-8-8-8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg>
                 </button>
@@ -332,6 +338,8 @@
             lasso: document.getElementById('btn-lasso'),
             rect: document.getElementById('btn-rect'),
             circle: document.getElementById('btn-circle'),
+            line: document.getElementById('btn-line'),
+            triangle: document.getElementById('btn-triangle'),
             fill: document.getElementById('btn-fill'),
             text: document.getElementById('btn-text'),
             erase: document.getElementById('btn-erase'),
@@ -612,15 +620,32 @@
                 ctx.strokeStyle = currentTool === 'erase' ? 'white' : currentColor;
                 ctx.lineWidth = currentSize;
                 ctx.stroke();
-            } else if (['rect', 'circle'].includes(currentTool)) {
+            } else if (['rect', 'circle', 'line', 'triangle'].includes(currentTool)) {
                 ctx.putImageData(snapshot, 0, 0);
                 ctx.beginPath();
                 ctx.strokeStyle = currentColor;
                 ctx.lineWidth = currentSize;
-                if (currentTool === 'rect') ctx.strokeRect(startX, startY, pos.x - startX, pos.y - startY);
-                else {
+                if (currentTool === 'rect') {
+                    ctx.strokeRect(startX, startY, pos.x - startX, pos.y - startY);
+                } else if (currentTool === 'circle') {
                     const radius = Math.sqrt(Math.pow(startX - pos.x, 2) + Math.pow(startY - pos.y, 2));
                     ctx.arc(startX, startY, radius, 0, 2 * Math.PI);
+                    ctx.stroke();
+                } else if (currentTool === 'line') {
+                    ctx.moveTo(startX, startY);
+                    ctx.lineTo(pos.x, pos.y);
+                    ctx.stroke();
+                } else if (currentTool === 'triangle') {
+                    // Top vertex at startX, startY or middle top, let's make it a classic triangle from start point to end point bounding box
+                    const minX = Math.min(startX, pos.x);
+                    const maxX = Math.max(startX, pos.x);
+                    const minY = Math.min(startY, pos.y);
+                    const maxY = Math.max(startY, pos.y);
+                    
+                    ctx.moveTo((minX + maxX) / 2, minY);
+                    ctx.lineTo(maxX, maxY);
+                    ctx.lineTo(minX, maxY);
+                    ctx.closePath();
                     ctx.stroke();
                 }
             }
@@ -918,6 +943,8 @@
         buttons.lasso.onclick = () => setTool('lasso');
         buttons.rect.onclick = () => setTool('rect');
         buttons.circle.onclick = () => setTool('circle');
+        buttons.line.onclick = () => setTool('line');
+        buttons.triangle.onclick = () => setTool('triangle');
         buttons.fill.onclick = () => setTool('fill');
         buttons.erase.onclick = () => setTool('erase');
         buttons.text.onclick = () => setTool('text');
